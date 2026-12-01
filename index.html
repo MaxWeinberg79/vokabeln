@@ -28,6 +28,7 @@ h1{margin:0;font-weight:900;font-size:clamp(28px,6vw,42px);line-height:1.05;lett
 .tabs{display:flex;gap:6px;margin:20px 0 12px;border-bottom:1px solid var(--line)}
 .tab{background:none;border:0;color:var(--dim);font:700 17px "Titillium Web",sans-serif;padding:10px 16px;min-height:46px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg .b{border:0;border-radius:0;min-height:46px;font-size:16px}.seg .b+.b{border-left:1px solid var(--line)}
 .bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:16px}
 .b{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 14px/1.15 "Titillium Web",sans-serif;cursor:pointer;padding:6px 8px}
 .b:hover:not(:disabled){border-color:var(--dim)}
@@ -36,21 +37,24 @@ h1{margin:0;font-weight:900;font-size:clamp(28px,6vw,42px);line-height:1.05;lett
 .b.pri{background:var(--teal);border-color:var(--teal);color:#0b0b0c}
 .b:focus-visible,.tab:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 .stage{perspective:1400px}
-.card{position:relative;width:100%;height:clamp(260px,46vw,340px);border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;display:block;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.75,.25,1)}
+.card{position:relative;width:100%;height:clamp(260px,46vw,340px);border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;display:block;-webkit-transform-style:preserve-3d;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.75,.25,1)}
 .card.flip{transform:rotateY(180deg)}
+.card .face{transition:visibility 0s linear .25s}
+.card.flip .front,.card:not(.flip) .back{visibility:hidden}
+.card>.face{-webkit-transform-style:flat}
 .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;padding:22px 28px;overflow:hidden}
 .front{background:linear-gradient(170deg,var(--card1),var(--card2));color:#111214;box-shadow:0 18px 40px -16px #000,inset 0 1px 0 #fff}
 .front::after{content:"";position:absolute;right:-40px;top:0;bottom:0;width:180px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg)}
-.back{background:#141518;border:2.5px solid var(--teal);transform:rotateY(180deg);box-shadow:0 18px 40px -16px #000,0 0 30px -12px var(--teal)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
+.back{background:#141518;border:2.5px solid var(--teal);transform:rotateY(180deg);-webkit-transform:rotateY(180deg);box-shadow:0 18px 40px -16px #000,0 0 30px -12px var(--teal)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .lbl{font-weight:900;font-size:13px;letter-spacing:.06em;padding-top:10px;border-top:4px solid var(--tealInk);color:var(--tealInk)}
 .back .lbl{color:var(--teal);border-top-color:var(--teal)}
 .unit{font-weight:700;font-size:13px;color:#3d4046}
 .back .unit{color:var(--dim)}
-.word{flex:1;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1.1;overflow-wrap:anywhere;position:relative;z-index:1;font-size:clamp(28px,7vw,46px)}
+.word{flex:1;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1.1;overflow-wrap:anywhere;font-size:clamp(28px,7vw,46px)}
 .word.m{font-size:clamp(24px,5.5vw,36px)}.word.s{font-size:clamp(20px,4.5vw,28px)}
 .forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;text-align:center}.forms div{background:#1f2125;border-radius:10px;padding:8px 6px}.forms small{display:block;color:var(--teal);font-weight:700;font-size:12px}.forms b{display:block;color:var(--ink);font-size:clamp(16px,3.6vw,21px);line-height:1.15}.forms span{display:block;color:var(--dim);font-size:13px}
-.extra{text-align:center;font-size:15px;color:#45484e;min-height:22px;position:relative;z-index:1}
+.extra{text-align:center;font-size:15px;color:#45484e;min-height:22px}
 .back .extra{color:#c8ccd2}
 .nav{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px;margin-top:16px}
 .nav .b{min-height:54px;font-size:17px}
@@ -84,7 +88,7 @@ input:disabled{opacity:.7}
 .wrong em{display:block;color:#ff9aa6;font-style:normal;font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:600px){.bar{grid-template-columns:repeat(3,minmax(0,1fr))}.nav .b{font-size:15px}.face{padding:18px}.form{grid-template-columns:1fr}.keys{display:none}}
-@media(prefers-reduced-motion:reduce){.card,.track i{transition:none}}
+@media(prefers-reduced-motion:reduce){.card,.track i,.card .face{transition:none}}
 </style>
 </head>
 <body>
@@ -102,6 +106,10 @@ input:disabled{opacity:.7}
 
   <!-- ABFRAGEN -->
   <section id="viewQ">
+    <div class="seg" role="group" aria-label="Richtung">
+      <button class="b" id="dirEn" aria-pressed="true">Englisch → Deutsch</button>
+      <button class="b" id="dirDe" aria-pressed="false">Deutsch → Englisch</button>
+    </div>
     <div class="bar">
       <button class="b" id="mix">Mischen</button>
       <button class="b" id="orig">Original&shy;reihenfolge</button>
@@ -112,8 +120,8 @@ input:disabled{opacity:.7}
     </div>
     <div class="stage">
       <button class="card" id="card" aria-live="polite">
-        <div class="face front"><div class="top"><span class="lbl">ENGLISCH</span><span class="unit" id="fUnit"></span></div><div class="word" id="fWord"></div><div class="extra" id="fExtra"></div></div>
-        <div class="face back"><div class="top"><span class="lbl">DEUTSCH</span><span class="unit" id="bUnit"></span></div><div class="word" id="bWord"></div><div class="extra" id="bExtra"></div></div>
+        <div class="face front"><div class="top"><span class="lbl" id="fLbl">ENGLISCH</span><span class="unit" id="fUnit"></span></div><div class="word" id="fWord"></div><div class="extra" id="fExtra"></div></div>
+        <div class="face back"><div class="top"><span class="lbl" id="bLbl">DEUTSCH</span><span class="unit" id="bUnit"></span></div><div class="word" id="bWord"></div><div class="extra" id="bExtra"></div></div>
       </button>
     </div>
     <div class="nav">
@@ -176,7 +184,7 @@ const ipa=s=>(s.match(/\[[^\]]*\]/g)||[]).join(' / ');
 const UNITS=['Alle',...[...new Set(ALL.map(v=>v.u))]];
 const $=id=>document.getElementById(id);
 const KEY='vokabel-abfrage-v1';
-let S={unit:'Alle',order:null,pos:0,seen:[],endless:false,tab:'q',w:{dir:'en',unit:'Alle',mix:true}};
+let S={dir:'en',unit:'Alle',order:null,pos:0,seen:[],endless:false,tab:'q',w:{dir:'en',unit:'Alle',mix:true}};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)S={...S,...x,w:{...S.w,...(x.w||{})}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let shown=false;
@@ -194,11 +202,13 @@ function renderQ(){
   const n=S.order.length,card=$('card');
   card.classList.toggle('flip',shown);
   if(!n){$('fWord').textContent='Keine Vokabeln';$('bWord').textContent='';$('lap').textContent='KARTE 0 / 0';return}
-  const v=ALL[S.order[S.pos]];
-  $('fWord').textContent=v.en;$('fWord').className=size(v.en);
-  $('bWord').textContent=v.de;$('bWord').className=size(v.de);
+  const v=ALL[S.order[S.pos]],de=S.dir==='de';
+  const fw=de?v.de:v.en,bw=de?v.en:v.de;
+  $('fLbl').textContent=de?'DEUTSCH':'ENGLISCH';$('bLbl').textContent=de?'ENGLISCH':'DEUTSCH';
+  $('fWord').textContent=fw;$('fWord').className=size(fw);
+  $('bWord').textContent=bw;$('bWord').className=size(bw);
   $('fUnit').textContent=$('bUnit').textContent=ctag(v.u);
-  $('fExtra').textContent=(v.aus?'['+v.aus+']  ·  ':'')+'Tippen oder „Lösung anzeigen“';
+  $('fExtra').textContent=(!de&&v.aus?'['+v.aus+']  ·  ':'')+'Tippen oder „Lösung anzeigen“';
   const bx=$('bExtra');bx.textContent='';
   if(v.past){
     $('bWord').className='word s';
@@ -207,8 +217,9 @@ function renderQ(){
       const d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b'),sp=document.createElement('span');
       s.textContent=l;b.textContent=w;sp.textContent=p;d.append(s,b,sp);g.appendChild(d)});
     bx.appendChild(g);
-  }else bx.textContent=v.en+(v.aus?'  ['+v.aus+']':'')+(v.bsp?'  ·  „'+v.bsp+'“':'');
-  card.setAttribute('aria-label',shown?('Deutsch: '+v.de):('Englisch: '+v.en+' – zum Aufdecken tippen'));
+  }else bx.textContent=(de?(v.aus?'['+v.aus+']':''):v.en+(v.aus?'  ['+v.aus+']':''))+(v.bsp?'  ·  „'+v.bsp+'“':'');
+  card.setAttribute('aria-label',shown?('Lösung: '+bw):(fw+' – zum Aufdecken tippen'));
+  $('dirEn').setAttribute('aria-pressed',!de);$('dirDe').setAttribute('aria-pressed',de);$('dirEn').classList.toggle('on',!de);$('dirDe').classList.toggle('on',de);
   $('lap').textContent=`KARTE ${S.pos+1} / ${n}`;
   $('lapInfo').textContent='Kapitel: '+cname(S.unit)+(S.endless?' · Endlosmodus':'');
   $('prog').style.width=((S.pos+1)/n*100)+'%';
@@ -241,6 +252,8 @@ $('orig').onclick=()=>{const cur=S.order[S.pos];S.order=pool(S.unit);S.pos=Math.
 $('rev').onclick=()=>{S.order=S.order.slice().reverse();S.pos=S.order.length-1-S.pos;renderQ()};
 $('restart').onclick=()=>{S.pos=0;S.seen=[];shown=false;mark();renderQ()};
 $('unit').onclick=()=>{S.unit=UNITS[(UNITS.indexOf(S.unit)+1)%UNITS.length];resetList();renderQ()};
+$('dirEn').onclick=()=>{S.dir='en';shown=false;renderQ()};
+$('dirDe').onclick=()=>{S.dir='de';shown=false;renderQ()};
 $('endless').onclick=()=>{S.endless=!S.endless;renderQ()};
 document.addEventListener('keydown',e=>{
   if(S.tab!=='q'||e.target.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey)return;
