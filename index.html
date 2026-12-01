@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vokabel-Abfrage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fast, precise, motorsport pit-wall: calm dark, one bright accent
+   IDEA: a silver-arrow timing screen: carbon ground, brushed silver card, petrol telemetry lines
+   PICTURE: the big silver card, flipping to a carbon back with a petrol frame
+   COLOUR and TYPE: carbon #0c0c0e, silver gradient, petrol #00d2be; Titillium Web 900/600
+   LAYOUT: title + lap counter, mode tabs, toolbar, card, nav row, progress telemetry */
+:root{color-scheme:dark;--bg:#0c0c0e;--panel:#1c1d21;--panel2:#26272c;--line:#3a3c42;--ink:#f4f5f6;--dim:#9ea2a9;--teal:#00d2be;--teal2:#00a19b;--tealInk:#007a70;--red:#ff4d5e;--card1:#eceef0;--card2:#a9adb3}
+:root[data-theme=light]{color-scheme:dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",Arial,sans-serif;overflow-x:clip;min-height:100vh;
+background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px)}
+.stripe{height:5px;background:var(--teal);box-shadow:0 2px 0 #6c7077}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(16px,3.5vw,34px) max(4vw,14px) 48px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-weight:900;font-size:clamp(28px,6vw,42px);line-height:1.05;letter-spacing:.01em;text-transform:uppercase}
+.sub{margin:2px 0 0;color:var(--dim);font-size:15px}
+.lap{text-align:right}
+.lap b{display:block;font-weight:900;font-size:clamp(24px,5vw,34px);line-height:1;color:var(--teal);font-variant-numeric:tabular-nums}
+.lap span{color:var(--dim);font-size:13px}
+.tabs{display:flex;gap:6px;margin:20px 0 12px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;color:var(--dim);font:700 17px "Titillium Web",sans-serif;padding:10px 16px;min-height:46px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
+.bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.b{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 14px/1.15 "Titillium Web",sans-serif;cursor:pointer;padding:6px 8px}
+.b:hover:not(:disabled){border-color:var(--dim)}
+.b.on{border-color:var(--teal);color:var(--teal);background:#00302c}
+.b:disabled{opacity:.35;cursor:default}
+.b.pri{background:var(--teal);border-color:var(--teal);color:#0b0b0c}
+.b:focus-visible,.tab:focus-visible,.card:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.stage{perspective:1400px}
+.card{position:relative;width:100%;height:clamp(260px,46vw,340px);border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;display:block;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.75,.25,1)}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;padding:22px 28px;overflow:hidden}
+.front{background:linear-gradient(170deg,var(--card1),var(--card2));color:#111214;box-shadow:0 18px 40px -16px #000,inset 0 1px 0 #fff}
+.front::after{content:"";position:absolute;right:-40px;top:0;bottom:0;width:180px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg)}
+.back{background:#141518;border:2.5px solid var(--teal);transform:rotateY(180deg);box-shadow:0 18px 40px -16px #000,0 0 30px -12px var(--teal)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
+.lbl{font-weight:900;font-size:13px;letter-spacing:.06em;padding-top:10px;border-top:4px solid var(--tealInk);color:var(--tealInk)}
+.back .lbl{color:var(--teal);border-top-color:var(--teal)}
+.unit{font-weight:700;font-size:13px;color:#3d4046}
+.back .unit{color:var(--dim)}
+.word{flex:1;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1.1;overflow-wrap:anywhere;position:relative;z-index:1;font-size:clamp(28px,7vw,46px)}
+.word.m{font-size:clamp(24px,5.5vw,36px)}.word.s{font-size:clamp(20px,4.5vw,28px)}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;text-align:center}.forms div{background:#1f2125;border-radius:10px;padding:8px 6px}.forms small{display:block;color:var(--teal);font-weight:700;font-size:12px}.forms b{display:block;color:var(--ink);font-size:clamp(16px,3.6vw,21px);line-height:1.15}.forms span{display:block;color:var(--dim);font-size:13px}
+.extra{text-align:center;font-size:15px;color:#45484e;min-height:22px;position:relative;z-index:1}
+.back .extra{color:#c8ccd2}
+.nav{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:10px;margin-top:16px}
+.nav .b{min-height:54px;font-size:17px}
+.tele{margin-top:18px}
+.track{height:8px;border-radius:9px;background:var(--panel2);overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--teal);border-radius:9px;transition:width .3s}
+.stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-weight:600;font-size:15px}
+.stats span{color:var(--dim)}.stats b{color:var(--ink)}
+.keys{color:#6f737a;font-size:13px}
+/* Schreibtest */
+.opts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.opts .b{min-height:44px;padding:6px 14px}
+.form{margin-top:14px;display:grid;grid-template-columns:1fr auto;gap:8px}
+input{width:100%;min-height:54px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font:600 19px "Titillium Web",sans-serif;padding:0 16px}
+input:disabled{opacity:.7}
+.form .b{min-width:120px;font-size:17px}
+.res{margin-top:12px;border-radius:10px;padding:12px 16px;font-weight:700;font-size:17px;display:none}
+.res.ok{display:block;background:#003a35;color:var(--teal);border:1px solid var(--teal2)}
+.res.no{display:block;background:#3a0d14;color:#ffb3bc;border:1px solid var(--red)}
+.res small{display:block;font-weight:600;color:var(--ink);font-size:16px}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.score div{background:var(--panel);border-radius:10px;padding:10px 12px;border:1px solid var(--line)}
+.score b{display:block;font-weight:900;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.score span{color:var(--dim);font-size:13px}
+.done{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px}
+.done h2{margin:0 0 4px;font-weight:900;font-size:30px;line-height:1.05}
+.done .big{font-weight:900;font-size:56px;color:var(--teal);line-height:1}
+.wrong{list-style:none;padding:0;margin:14px 0}
+.wrong li{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.wrong li span:last-child{color:var(--teal)}
+.wrong em{display:block;color:#ff9aa6;font-style:normal;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:600px){.bar{grid-template-columns:repeat(3,minmax(0,1fr))}.nav .b{font-size:15px}.face{padding:18px}.form{grid-template-columns:1fr}.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.card,.track i{transition:none}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<div class="wrap">
+  <header>
+    <div><h1>Vokabel-Abfrage</h1><p class="sub">go English 2 · Unit 1 &amp; 2 · Unregelmäßige Verben</p></div>
+    <div class="lap"><b id="lap">KARTE 1 / 1</b><span id="lapInfo"></span></div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabQ" aria-selected="true">Abfragen</button>
+    <button class="tab" role="tab" id="tabW" aria-selected="false">Schreibtest</button>
+  </div>
+
+  <!-- ABFRAGEN -->
+  <section id="viewQ">
+    <div class="bar">
+      <button class="b" id="mix">Mischen</button>
+      <button class="b" id="orig">Original&shy;reihenfolge</button>
+      <button class="b" id="rev">Reihenfolge umkehren</button>
+      <button class="b" id="restart">Von vorne beginnen</button>
+      <button class="b" id="unit">Kapitel: Alle</button>
+      <button class="b" id="endless">Endlos: Aus</button>
+    </div>
+    <div class="stage">
+      <button class="card" id="card" aria-live="polite">
+        <div class="face front"><div class="top"><span class="lbl">ENGLISCH</span><span class="unit" id="fUnit"></span></div><div class="word" id="fWord"></div><div class="extra" id="fExtra"></div></div>
+        <div class="face back"><div class="top"><span class="lbl">DEUTSCH</span><span class="unit" id="bUnit"></span></div><div class="word" id="bWord"></div><div class="extra" id="bExtra"></div></div>
+      </button>
+    </div>
+    <div class="nav">
+      <button class="b" id="prev">← Zurück</button>
+      <button class="b pri" id="show">Lösung anzeigen</button>
+      <button class="b" id="next">Weiter →</button>
+    </div>
+    <div class="tele">
+      <div class="track"><i id="prog"></i></div>
+      <div class="stats"><div><span>Gesehen</span> <b id="seen">0</b> &nbsp;·&nbsp; <span>Verbleibend</span> <b id="left">0</b></div><div class="keys">← → blättern · ↓ oder Leertaste: Lösung</div></div>
+    </div>
+  </section>
+
+  <!-- SCHREIBTEST -->
+  <section id="viewW" hidden>
+    <div class="opts">
+      <button class="b" id="wDir">Englisch → Deutsch</button>
+      <button class="b" id="wUnit">Kapitel: Alle</button>
+      <button class="b" id="wMix">Gemischt: An</button>
+      <button class="b" id="wNew">Neuen Test starten</button>
+    </div>
+    <div id="wRun">
+      <div class="stage">
+        <div class="card" style="cursor:default">
+          <div class="face front"><div class="top"><span class="lbl" id="wLbl">ENGLISCH</span><span class="unit" id="wUnitTag"></span></div><div class="word" id="wWord"></div><div class="extra" id="wHint">Schreib die Übersetzung und drück Enter.</div></div>
+        </div>
+      </div>
+      <form class="form" id="wForm" autocomplete="off">
+        <div style="display:grid;gap:8px"><input id="wIn" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Deine Übersetzung …" aria-label="Deine Übersetzung"><input id="wIn2" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Past Participle" aria-label="Past Participle" hidden></div>
+        <button class="b pri" id="wBtn" type="submit">Prüfen</button>
+      </form>
+      <div class="res" id="wRes" role="status"></div>
+      <div class="score">
+        <div><b id="sOk" style="color:var(--teal)">0</b><span>richtig</span></div>
+        <div><b id="sNo" style="color:var(--red)">0</b><span>falsch</span></div>
+        <div><b id="sLeft">0</b><span>noch offen</span></div>
+      </div>
+    </div>
+    <div class="done" id="wDone" hidden>
+      <h2>Test beendet</h2>
+      <div class="big" id="dPct">0 %</div>
+      <p id="dTxt" style="color:var(--dim);margin:6px 0 0"></p>
+      <ul class="wrong" id="dList"></ul>
+      <div class="opts" style="margin:0">
+        <button class="b pri" id="dRetry">Falsche wiederholen</button>
+        <button class="b" id="dNew">Neuer Test</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const RAW=[[1, "first", "erster/erste/erstes", "", "erster/erste/erstes"], [1, "talk to", "sprechen mit", "", ""], [1, "think about", "denken über, halten von", "", ""], [1, "interesting", "interessant", "", ""], [1, "get", "bekommen", "", ""], [1, "uniform", "Uniform", "", ""], [1, "in the morning", "morgens", "", ""], [1, "get to school", "zur Schule kommen", "", ""], [1, "of course", "natürlich, selbstverständlich", "", ""], [1, "by bus", "mit dem Bus", "", ""], [1, "walk", "laufen / gehen", "", ""], [1, "by bike", "mit dem Fahrrad", "", ""], [1, "together", "zusammen", "", ""], [1, "has opened", "hat eröffnet", "", ""], [1, "restaurant", "Restaurant", "", ""], [1, "lonely", "einsam", "", ""], [1, "timetable", "Stundenplan", "", ""], [1, "lesson", "Unterrichtsstunde", "", ""], [1, "a day", "pro Tag", "", ""], [1, "subject", "Unterrichtsfach", "", "Fach"], [1, "German", "Deutsch", "", ""], [1, "English", "Englisch", "", ""], [1, "Maths", "Mathematik", "", "Mathe"], [1, "Geography", "Erdkunde", "", ""], [1, "domestic science", "Hauswirtschaft", "", ""], [1, "technology", "Technik", "", ""], [1, "R.E. (religious education)", "Religionsunterricht", "R.E./RE/religious education", "Religion"], [1, "history", "Geschichte", "", ""], [1, "P.E. (physical education)", "Sportunterricht", "P.E./PE/physical education", "Sport"], [1, "Biology", "Biologie", "", ""], [1, "Art", "Kunst", "", ""], [1, "break", "Pause", "", ""], [1, "before", "vor (zeitlich), bevor", "", "vor"], [1, "after", "nach", "", ""], [1, "lunch", "Mittagessen", "", ""], [1, "afternoon", "Nachmittag", "", ""], [1, "next", "nächster/nächste/nächstes", "", ""], [1, "notice board", "Schwarzes Brett", "", ""], [1, "gym", "Turnhalle", "", ""], [1, "rugby", "Rugby", "", ""], [1, "badminton", "Federball, Badminton", "", ""], [1, "school club", "Schulverein", "", ""], [1, "make friends", "Freundschaften schließen", "", ""], [1, "be good at cooking", "gut kochen können", "", ""], [1, "cook", "kochen", "", ""], [1, "corridor", "Flur", "", ""], [1, "older", "älter", "", ""], [1, "have got on", "anhaben", "", ""], [1, "make-up", "Schminke", "", "makeup"], [1, "against", "gegen / dagegen", "", ""], [1, "rule", "Regel", "", ""], [1, "add", "hinzufügen", "", ""], [1, "terrific", "sagenhaft / klasse", "", ""], [1, "be lucky", "Glück haben", "", ""], [1, "headmaster", "Schulleiter, Rektor", "", ""], [1, "bell", "Glocke, Klingel", "", ""], [1, "ring", "läuten", "", ""], [1, "the door opens", "die Tür geht auf", "", ""], [1, "Ms (miss)", "Frau (Anrede)", "Ms/miss", "Frau"], [1, "Find the right order.", "Finde(t) die richtige Reihenfolge.", "Find the right order", "Finde die richtige Reihenfolge/Findet die richtige Reihenfolge/Finde die richtige Reihenfolge./Findet die richtige Reihenfolge."], [1, "line", "Zeile", "", ""], [1, "compare", "vergleichen", "", ""], [1, "difficult", "schwierig", "", ""], [1, "would (I would …)", "würde (ich würde …)", "would", "würde"], [1, "end", "enden, Ende", "", ""], [1, "project", "Projekt", "", ""], [1, "at the end of", "am Ende von", "", ""], [1, "be unlucky", "kein Glück haben", "", ""], [2, "special", "besonders", "", ""], [2, "meal", "Mahlzeit", "", ""], [2, "dinner", "Abendessen", "", ""], [2, "lay the table", "den Tisch decken", "", ""], [2, "knife, knives", "Messer", "", ""], [2, "fork", "Gabel", "", ""], [2, "spoon", "(Ess-)Löffel", "", "Löffel/Esslöffel"], [2, "teaspoon", "Teelöffel", "", ""], [2, "bowl", "Schüssel", "", ""], [2, "plate", "Teller", "", ""], [2, "need", "brauchen / benötigen", "", ""], [2, "salt", "Salz", "", ""], [2, "mum", "Mutti", "", "Mama/Mutter"], [2, "fridge", "Kühlschrank", "", ""], [2, "take out", "herausnehmen", "", ""], [2, "ketchup", "Ketchup", "", ""], [2, "cooker", "Herd", "", ""], [2, "spaghetti", "Spaghetti", "", ""], [2, "hot", "heiß, scharf", "", ""], [2, "sink", "Spülbecken", "", ""], [2, "tomato, tomatoes (pl.)", "Tomate, Tomaten", "tomato/tomatoes", ""], [2, "salad", "Salat", "", ""], [2, "chocolate pudding", "Schokoladenpudding", "", ""], [2, "letter", "Brief", "", ""], [2, "menu", "Speisekarte", "", ""], [2, "waiter", "Kellner", "", ""], [2, "as a", "als", "", ""], [2, "starter", "Vorspeise", "", ""], [2, "fish fingers", "Fischstäbchen", "", ""], [2, "… is/are off the menu", "… ist/sind ausgegangen (auf der Speisekarte)", "is off the menu/are off the menu/is/are off the menu", "ist ausgegangen/sind ausgegangen/ist/sind ausgegangen"], [2, "Would you like …?", "Möchtest du …? / Möchten Sie …?", "Would you like/Would you like?", "Möchtest du/Möchten Sie/Möchtest du?/Möchten Sie?"], [2, "dessert", "Nachtisch", "", ""], [2, "soup", "Suppe", "", ""], [2, "main course", "Hauptgericht", "", ""], ["V", "be", "sein", "", "", "biː", "", "was [wɒz] / were [wɜː]", "been [biːn]"], ["V", "beat", "schlagen; besiegen", "", "", "biːt", "", "beat [biːt]", "beaten [ˈbiːtn]"], ["V", "become", "werden", "", "", "bɪˈkʌm", "", "became [bɪˈkeɪm]", "become [bɪˈkʌm]"], ["V", "begin", "beginnen; anfangen", "", "", "bɪˈɡɪn", "", "began [bɪˈɡæn]", "begun [bɪˈɡʌn]"], ["V", "bet", "wetten", "", "", "bet", "", "bet [bet]", "bet [bet]"], ["V", "bite", "beißen", "", "", "baɪt", "", "bit [bɪt]", "bitten [ˈbɪtn]"], ["V", "blow", "blasen; pusten", "", "", "bləʊ", "", "blew [bluː]", "blown [bləʊn]"], ["V", "break", "(zer)brechen; kaputt machen", "", "", "breɪk", "", "broke [brəʊk]", "broken [ˈbrəʊkn]"], ["V", "bring", "(mit)bringen", "", "", "brɪŋ", "", "brought [brɔːt]", "brought [brɔːt]"], ["V", "build", "bauen", "", "", "bɪld", "", "built [bɪlt]", "built [bɪlt]"], ["V", "burn", "(ver)brennen", "", "", "bɜːn", "", "burnt [bɜːnt] / burned [bɜːnd]", "burnt [bɜːnt] / burned [bɜːnd]"], ["V", "burst", "bersten; platzen", "", "", "bɜːst", "", "burst [bɜːst]", "burst [bɜːst]"], ["V", "buy", "kaufen", "", "", "baɪ", "", "bought [bɔːt]", "bought [bɔːt]"], ["V", "catch", "fangen", "", "", "kætʃ", "", "caught [kɔːt]", "caught [kɔːt]"], ["V", "choose", "(aus)wählen", "", "", "tʃuːz", "", "chose [tʃəʊz]", "chosen [ˈtʃəʊzn]"], ["V", "come", "kommen", "", "", "kʌm", "", "came [keɪm]", "come [kʌm]"], ["V", "cost", "kosten", "", "", "kɒst", "", "cost [kɒst]", "cost [kɒst]"], ["V", "cut", "schneiden", "", "", "kʌt", "", "cut [kʌt]", "cut [kʌt]"], ["V", "deal (with)", "sich befassen (mit); umgehen (mit)", "", "", "diːl", "", "dealt (with) [delt]", "dealt (with) [delt]"], ["V", "dig", "graben", "", "", "dɪɡ", "", "dug [dʌɡ]", "dug [dʌɡ]"], ["V", "do", "machen; tun", "", "", "duː", "", "did [dɪd]", "done [dʌn]"], ["V", "draw", "zeichnen; ziehen", "", "", "drɔː", "", "drew [druː]", "drawn [drɔːn]"], ["V", "dream", "träumen", "", "", "driːm", "", "dreamt [dremt]", "dreamt [dremt]"], ["V", "drink", "trinken", "", "", "drɪŋk", "", "drank [dræŋk]", "drunk [drʌŋk]"], ["V", "drive", "fahren", "", "", "draɪv", "", "drove [drəʊv]", "driven [ˈdrɪvn]"], ["V", "eat", "essen", "", "", "iːt", "", "ate [et]", "eaten [ˈiːtn]"], ["V", "fall", "(hin)fallen", "", "", "fɔːl", "", "fell [fel]", "fallen [ˈfɔːlən]"], ["V", "feed", "füttern; ernähren", "", "", "fiːd", "", "fed [fed]", "fed [fed]"], ["V", "feel", "fühlen", "", "", "fiːl", "", "felt [felt]", "felt [felt]"], ["V", "fight", "kämpfen; (sich) streiten", "", "", "faɪt", "", "fought [fɔːt]", "fought [fɔːt]"], ["V", "find", "finden", "", "", "faɪnd", "", "found [faʊnd]", "found [faʊnd]"], ["V", "fit", "passen", "", "", "fɪt", "", "fit [fɪt] / fitted [ˈfɪtɪd]", "fit [fɪt] / fitted [ˈfɪtɪd]"], ["V", "fly", "fliegen", "", "", "flaɪ", "", "flew [fluː]", "flown [fləʊn]"], ["V", "forget", "vergessen", "", "", "fəˈɡet", "", "forgot [fəˈɡɒt]", "forgotten [fəˈɡɒtn]"], ["V", "forgive", "vergeben; verzeihen", "", "", "fəˈɡɪv", "", "forgave [fəˈɡeɪv]", "forgiven [fəˈɡɪvn]"], ["V", "freeze", "gefrieren; erstarren", "", "", "friːz", "", "froze [frəʊz]", "frozen [ˈfrəʊzn]"], ["V", "get", "bekommen; erhalten", "", "", "ɡet", "", "got [ɡɒt]", "got [ɡɒt]"], ["V", "give", "geben", "", "", "ɡɪv", "", "gave [ɡeɪv]", "given [ˈɡɪvn]"], ["V", "go", "gehen; fahren", "", "", "ɡəʊ", "", "went [went]", "gone [ɡɒn]"], ["V", "grow", "wachsen; anbauen; züchten", "", "", "ɡrəʊ", "", "grew [ɡruː]", "grown [ɡrəʊn]"], ["V", "hang", "hängen", "", "", "hæŋ", "", "hung [hʌŋ]", "hung [hʌŋ]"], ["V", "have", "haben", "", "", "hæv", "", "had [hæd]", "had [hæd]"], ["V", "hear", "hören", "", "", "hɪə", "", "heard [hɜːd]", "heard [hɜːd]"], ["V", "hide", "(sich) verstecken", "", "", "haɪd", "", "hid [hɪd]", "hidden [ˈhɪdn]"], ["V", "hit", "schlagen; treffen", "", "", "hɪt", "", "hit [hɪt]", "hit [hɪt]"], ["V", "hold", "(fest)halten", "", "", "həʊld", "", "held [held]", "held [held]"], ["V", "hurt", "verletzen; sich weh tun", "", "", "hɜːt", "", "hurt [hɜːt]", "hurt [hɜːt]"], ["V", "keep", "(auf)bewahren; behalten", "", "", "kiːp", "", "kept [kept]", "kept [kept]"], ["V", "know", "kennen; wissen", "", "", "nəʊ", "", "knew [njuː]", "known [nəʊn]"], ["V", "lay", "legen", "", "", "leɪ", "", "laid [leɪd]", "laid [leɪd]"], ["V", "lead", "(an)führen", "", "", "liːd", "", "led [led]", "led [led]"], ["V", "lean", "sich lehnen", "", "", "liːn", "", "leant [lent] / leaned [liːnd]", "leant [lent] / leaned [liːnd]"], ["V", "learn", "lernen", "", "", "lɜːn", "", "learnt [lɜːnt] / learned [lɜːnd]", "learnt [lɜːnt] / learned [lɜːnd]"], ["V", "leave", "(ver)lassen", "", "", "liːv", "", "left [left]", "left [left]"], ["V", "lend", "(ver)leihen", "", "", "lend", "", "lent [lent]", "lent [lent]"], ["V", "let", "lassen", "", "", "let", "", "let [let]", "let [let]"], ["V", "lie", "liegen", "", "", "laɪ", "", "lay [leɪ]", "lain [leɪn]"], ["V", "lose", "verlieren", "", "", "luːz", "", "lost [lɒst]", "lost [lɒst]"], ["V", "make", "machen; tun", "", "", "meɪk", "", "made [meɪd]", "made [meɪd]"], ["V", "mean", "bedeuten; meinen", "", "", "miːn", "", "meant [ment]", "meant [ment]"], ["V", "meet", "treffen", "", "", "miːt", "", "met [met]", "met [met]"], ["V", "pay", "(be)zahlen", "", "", "peɪ", "", "paid [peɪd]", "paid [peɪd]"], ["V", "put", "setzen; legen; stellen", "", "", "pʊt", "", "put [pʊt]", "put [pʊt]"], ["V", "read", "lesen", "", "", "riːd", "", "read [red]", "read [red]"], ["V", "ride", "fahren; reiten", "", "", "raɪd", "", "rode [rəʊd]", "ridden [ˈrɪdn]"], ["V", "ring", "klingeln; läuten", "", "", "rɪŋ", "", "rang [ræŋ]", "rung [rʌŋ]"], ["V", "rise", "steigen; sich erheben", "", "", "raɪz", "", "rose [rəʊz]", "risen [ˈrɪzn]"], ["V", "run", "laufen; rennen", "", "", "rʌn", "", "ran [ræn]", "run [rʌn]"], ["V", "say", "sagen", "", "", "seɪ", "", "said [sed]", "said [sed]"], ["V", "see", "sehen", "", "", "siː", "", "saw [sɔː]", "seen [siːn]"], ["V", "sell", "verkaufen", "", "", "sel", "", "sold [səʊld]", "sold [səʊld]"], ["V", "send", "senden; verschicken", "", "", "send", "", "sent [sent]", "sent [sent]"], ["V", "set", "setzen; legen; stellen", "", "", "set", "", "set [set]", "set [set]"], ["V", "shake", "schütteln", "", "", "ʃeɪk", "", "shook [ʃʊk]", "shaken [ˈʃeɪkn]"], ["V", "shine", "scheinen; glänzen", "", "", "ʃaɪn", "", "shone [ʃɒn]", "shone [ʃɒn]"], ["V", "shoot", "schießen", "", "", "ʃuːt", "", "shot [ʃɒt]", "shot [ʃɒt]"], ["V", "show", "zeigen", "", "", "ʃəʊ", "", "showed [ʃəʊd]", "shown [ʃəʊn]"], ["V", "sing", "singen", "", "", "sɪŋ", "", "sang [sæŋ]", "sung [sʌŋ]"], ["V", "sink", "untergehen; sinken", "", "", "sɪŋk", "", "sank [sæŋk]", "sunk [sʌŋk]"], ["V", "sit", "sitzen", "", "", "sɪt", "", "sat [sæt]", "sat [sæt]"], ["V", "sleep", "schlafen", "", "", "sliːp", "", "slept [slept]", "slept [slept]"], ["V", "smell", "riechen; duften", "", "", "smel", "", "smelt [smelt] / smelled [smeld]", "smelt [smelt] / smelled [smeld]"], ["V", "sneak", "schleichen; schmuggeln", "", "", "sniːk", "", "snuck [snʌk]", "snuck [snʌk]"], ["V", "speak", "sprechen", "", "", "spiːk", "", "spoke [spəʊk]", "spoken [ˈspəʊkn]"], ["V", "spell", "buchstabieren", "", "", "spel", "", "spelt [spelt] / spelled [speld]", "spelt [spelt] / spelled [speld]"], ["V", "spend", "ausgeben; verbringen", "", "", "spend", "", "spent [spent]", "spent [spent]"], ["V", "spill", "verschütten; auslaufen", "", "", "spɪl", "", "spilt [spɪlt] / spilled [spɪld]", "spilt [spɪlt] / spilled [spɪld]"], ["V", "spread", "(sich) verbreiten", "", "", "spred", "", "spread [spred]", "spread [spred]"], ["V", "stand", "stehen", "", "", "stænd", "", "stood [stʊd]", "stood [stʊd]"], ["V", "steal", "stehlen", "", "", "stiːl", "", "stole [stəʊl]", "stolen [ˈstəʊlən]"], ["V", "stick out", "hinausstrecken", "", "", "ˌstɪk ˈaʊt", "", "stuck out [ˌstʌk ˈaʊt]", "stuck out [ˌstʌk ˈaʊt]"], ["V", "sting", "stechen", "", "", "stɪŋ", "", "stung [stʌŋ]", "stung [stʌŋ]"], ["V", "swim", "schwimmen", "", "", "swɪm", "", "swam [swæm]", "swum [swʌm]"], ["V", "take", "nehmen", "", "", "teɪk", "", "took [tʊk]", "taken [ˈteɪkn]"], ["V", "teach", "unterrichten; lehren; beibringen", "", "", "tiːtʃ", "", "taught [tɔːt]", "taught [tɔːt]"], ["V", "tell", "erzählen", "", "", "tel", "", "told [təʊld]", "told [təʊld]"], ["V", "think", "(nach)denken; glauben", "", "", "θɪŋk", "", "thought [θɔːt]", "thought [θɔːt]"], ["V", "throw", "werfen", "", "", "θrəʊ", "", "threw [θruː]", "thrown [θrəʊn]"], ["V", "understand", "verstehen", "", "", "ˌʌndəˈstænd", "", "understood [ˌʌndəˈstʊd]", "understood [ˌʌndəˈstʊd]"], ["V", "upset", "aus der Fassung bringen", "", "", "ʌpˈset", "", "upset [ʌpˈset]", "upset [ʌpˈset]"], ["V", "wake up", "(auf)wachen; (auf)wecken", "", "", "ˌweɪk ˈʌp", "", "woke up [ˌwəʊk ˈʌp]", "woken up [ˌwəʊkn ˈʌp]"], ["V", "wear", "anhaben; tragen", "", "", "weə", "", "wore [wɔː]", "worn [wɔːn]"], ["V", "win", "gewinnen; siegen", "", "", "wɪn", "", "won [wʌn]", "won [wʌn]"], ["V", "write", "schreiben", "", "", "raɪt", "", "wrote [rəʊt]", "written [ˈrɪtn]"]];
+const ALL=RAW.map((r,i)=>({i,u:String(r[0]),en:r[1],de:r[2],altEn:r[3]||'',altDe:r[4]||'',aus:r[5]||'',bsp:r[6]||'',past:r[7]||'',pp:r[8]||''}));
+const cname=u=>u==='Alle'?'Alle':u==='V'?'Unreg. Verben':'Unit '+u;
+const ctag=u=>u==='V'?'UNREG. VERB':'UNIT '+u;
+const strip=s=>s.replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').replace(/ \//g,' /').trim();
+const ipa=s=>(s.match(/\[[^\]]*\]/g)||[]).join(' / ');
+const UNITS=['Alle',...[...new Set(ALL.map(v=>v.u))]];
+const $=id=>document.getElementById(id);
+const KEY='vokabel-abfrage-v1';
+let S={unit:'Alle',order:null,pos:0,seen:[],endless:false,tab:'q',w:{dir:'en',unit:'Alle',mix:true}};
+try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x)S={...S,...x,w:{...S.w,...(x.w||{})}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let shown=false;
+
+const pool=u=>ALL.filter(v=>u==='Alle'||v.u===u).map(v=>v.i);
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function valid(){const p=pool(S.unit);return Array.isArray(S.order)&&S.order.length===p.length&&S.order.every(i=>ALL[i]&&(S.unit==='Alle'||ALL[i].u===S.unit))}
+function resetList(){S.order=pool(S.unit);S.pos=0;S.seen=S.order.length?[S.order[0]]:[];shown=false}
+if(!valid())resetList();
+const seenSet=()=>new Set(S.seen);
+function mark(){const id=S.order[S.pos];if(id!=null&&!S.seen.includes(id))S.seen.push(id)}
+const size=t=>t.length>34?'word s':t.length>20?'word m':'word';
+
+function renderQ(){
+  const n=S.order.length,card=$('card');
+  card.classList.toggle('flip',shown);
+  if(!n){$('fWord').textContent='Keine Vokabeln';$('bWord').textContent='';$('lap').textContent='KARTE 0 / 0';return}
+  const v=ALL[S.order[S.pos]];
+  $('fWord').textContent=v.en;$('fWord').className=size(v.en);
+  $('bWord').textContent=v.de;$('bWord').className=size(v.de);
+  $('fUnit').textContent=$('bUnit').textContent=ctag(v.u);
+  $('fExtra').textContent=(v.aus?'['+v.aus+']  ·  ':'')+'Tippen oder „Lösung anzeigen“';
+  const bx=$('bExtra');bx.textContent='';
+  if(v.past){
+    $('bWord').className='word s';
+    const g=document.createElement('div');g.className='forms';
+    [['Infinitive',v.en,'['+v.aus+']'],['Simple Past',strip(v.past),ipa(v.past)],['Past Participle',strip(v.pp),ipa(v.pp)]].forEach(([l,w,p])=>{
+      const d=document.createElement('div'),s=document.createElement('small'),b=document.createElement('b'),sp=document.createElement('span');
+      s.textContent=l;b.textContent=w;sp.textContent=p;d.append(s,b,sp);g.appendChild(d)});
+    bx.appendChild(g);
+  }else bx.textContent=v.en+(v.aus?'  ['+v.aus+']':'')+(v.bsp?'  ·  „'+v.bsp+'“':'');
+  card.setAttribute('aria-label',shown?('Deutsch: '+v.de):('Englisch: '+v.en+' – zum Aufdecken tippen'));
+  $('lap').textContent=`KARTE ${S.pos+1} / ${n}`;
+  $('lapInfo').textContent='Kapitel: '+cname(S.unit)+(S.endless?' · Endlosmodus':'');
+  $('prog').style.width=((S.pos+1)/n*100)+'%';
+  const k=S.order.filter(i=>seenSet().has(i)).length;
+  $('seen').textContent=k;$('left').textContent=n-k;
+  $('prev').disabled=!S.endless&&S.pos===0;
+  $('next').disabled=!S.endless&&S.pos===n-1;
+  $('show').textContent=shown?'Lösung verbergen':'Lösung anzeigen';
+  $('unit').textContent='Kapitel: '+cname(S.unit);$('unit').classList.toggle('on',S.unit!=='Alle');
+  $('endless').textContent='Endlos: '+(S.endless?'An':'Aus');$('endless').classList.toggle('on',S.endless);
+  save();
+}
+function go(d){
+  const n=S.order.length;if(!n)return;let p=S.pos+d;
+  if(p>=n){if(!S.endless)return;p=0;S.seen=[]}
+  if(p<0){if(!S.endless)return;p=n-1}
+  S.pos=p;shown=false;mark();renderQ();
+}
+function toggle(){if(!S.order.length)return;shown=!shown;renderQ()}
+$('card').onclick=toggle;$('show').onclick=toggle;
+$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+$('mix').onclick=()=>{
+  const n=S.order.length;if(n<2)return;const ss=seenSet();
+  const seen=S.order.filter(i=>ss.has(i)),un=S.order.filter(i=>!ss.has(i));
+  if(seen.length<=1||!un.length){S.order=shuffle(S.order);S.pos=0;S.seen=[]}
+  else{S.order=[...seen,...shuffle(un)];S.pos=seen.length}
+  shown=false;mark();renderQ();
+};
+$('orig').onclick=()=>{const cur=S.order[S.pos];S.order=pool(S.unit);S.pos=Math.max(0,S.order.indexOf(cur));renderQ()};
+$('rev').onclick=()=>{S.order=S.order.slice().reverse();S.pos=S.order.length-1-S.pos;renderQ()};
+$('restart').onclick=()=>{S.pos=0;S.seen=[];shown=false;mark();renderQ()};
+$('unit').onclick=()=>{S.unit=UNITS[(UNITS.indexOf(S.unit)+1)%UNITS.length];resetList();renderQ()};
+$('endless').onclick=()=>{S.endless=!S.endless;renderQ()};
+document.addEventListener('keydown',e=>{
+  if(S.tab!=='q'||e.target.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==='ArrowRight'){e.preventDefault();go(1)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();go(-1)}
+  else if(e.key==='ArrowDown'||e.key===' '){if(e.key===' '&&e.target.tagName==='BUTTON'&&e.target!==$('card'))return;e.preventDefault();toggle()}
+});
+
+/* ---------- Schreibtest ---------- */
+const norm=s=>s.toLowerCase().replace(/[…]/g,'').replace(/\.\.\./g,'').replace(/[.!?;:"„“]/g,'').replace(/\s+/g,' ').replace(/\s*\/\s*/g,'/').trim();
+function accepted(sol,alt){
+  const set=new Set();
+  const add=x=>{x=norm(x);if(x){set.add(x);const np=norm(x.replace(/\([^)]*\)/g,' '));if(np)set.add(np);set.add(norm(x.replace(/[()]/g,'')))}};
+  add(sol);
+  [sol,alt].join('/').split(/\s*[\/,;]\s*/).forEach(add);
+  return set;
+}
+let W={list:[],i:0,ok:0,no:0,wrong:[],checked:false};
+const DIRS=['en','de','forms'];
+const dirName=d=>d==='en'?'Englisch → Deutsch':d==='de'?'Deutsch → Englisch':'Verbformen (Past + Participle)';
+function wPool(){
+  if(S.w.dir==='forms'){
+    if(S.w.unit!=='Alle'&&S.w.unit!=='V')S.w.unit='V';
+    return pool(S.w.unit).filter(i=>ALL[i].past);
+  }
+  return pool(S.w.unit);
+}
+function wStart(ids){
+  let list=ids||wPool();if(S.w.mix)list=shuffle(list);
+  W={list,i:0,ok:0,no:0,wrong:[],checked:false};
+  $('wDone').hidden=true;$('wRun').hidden=false;wShow();
+}
+function wShow(){
+  const n=W.list.length,forms=S.w.dir==='forms';
+  $('wDir').textContent=dirName(S.w.dir);$('wDir').classList.toggle('on',forms);
+  $('wUnit').textContent='Kapitel: '+cname(S.w.unit);$('wUnit').classList.toggle('on',S.w.unit!=='Alle');
+  $('wMix').textContent='Gemischt: '+(S.w.mix?'An':'Aus');$('wMix').classList.toggle('on',S.w.mix);
+  $('sOk').textContent=W.ok;$('sNo').textContent=W.no;$('sLeft').textContent=n-W.i-(W.checked?1:0);
+  $('lap').textContent=n?`FRAGE ${Math.min(W.i+1,n)} / ${n}`:'FRAGE 0 / 0';
+  $('lapInfo').textContent='Schreibtest · '+cname(S.w.unit);
+  $('wIn2').hidden=!forms;
+  $('wIn').placeholder=forms?'Simple Past':'Deine Übersetzung …';$('wIn').setAttribute('aria-label',forms?'Simple Past':'Deine Übersetzung');
+  if(!n){$('wWord').textContent='Keine Vokabeln';return}
+  const v=ALL[W.list[W.i]];
+  const q=forms?v.en:(S.w.dir==='en'?v.en:v.de);
+  $('wLbl').textContent=forms?'INFINITIVE':(S.w.dir==='en'?'ENGLISCH':'DEUTSCH');
+  $('wWord').textContent=q;$('wWord').className=size(q);
+  $('wUnitTag').textContent=ctag(v.u);
+  $('wHint').textContent=W.checked?'Enter oder „Weiter“ für die nächste Frage.':forms?('Deutsch: '+v.de+'  ·  Schreib Simple Past und Past Participle.'):'Schreib die Übersetzung und drück Enter.';
+  $('wBtn').textContent=W.checked?(W.i===n-1?'Auswerten':'Weiter →'):'Prüfen';
+  $('wIn').disabled=$('wIn2').disabled=W.checked;
+  if(!W.checked){$('wRes').className='res';$('wRes').textContent='';$('wIn').value='';$('wIn2').value=''}
+  save();
+}
+function wCheck(){
+  const v=ALL[W.list[W.i]],a1=$('wIn').value,a2=$('wIn2').value,forms=S.w.dir==='forms';
+  let ok,sol,ans,detail;
+  if(forms){
+    if(!norm(a1)&&!norm(a2)){$('wIn').focus();return}
+    if(norm(a1)&&!norm(a2)&&document.activeElement===$('wIn')){$('wIn2').focus();return}
+    const p=strip(v.past),pp=strip(v.pp);
+    const o1=accepted(p,'').has(norm(a1)),o2=accepted(pp,'').has(norm(a2));
+    ok=o1&&o2;sol=p+'  –  '+pp;ans=(a1||'–')+'  –  '+(a2||'–');
+    detail=`Simple Past: ${o1?'✓':'✗'} ${p}   ·   Past Participle: ${o2?'✓':'✗'} ${pp}`;
+  }else{
+    ans=a1;
+    if(!norm(ans)){$('wIn').focus();return}
+    sol=S.w.dir==='en'?v.de:v.en;const alt=S.w.dir==='en'?v.altDe:v.altEn;
+    ok=accepted(sol,alt).has(norm(ans));
+    detail=(ok?'Lösung: ':'Richtig ist: ')+sol;
+  }
+  W.checked=true;
+  const r=$('wRes');r.className='res '+(ok?'ok':'no');r.textContent=ok?'✓ Richtig!':'✗ Leider falsch';
+  const sm=document.createElement('small');sm.textContent=detail;r.appendChild(sm);
+  if(ok)W.ok++;else{W.no++;W.wrong.push({id:v.i,ans,forms})}
+  wShow();$('wBtn').focus();
+}
+function wNext(){
+  W.checked=false;
+  if(W.i>=W.list.length-1){wEnd();return}
+  W.i++;wShow();$('wIn').focus();
+}
+function wEnd(){
+  $('wRun').hidden=true;$('wDone').hidden=false;
+  const n=W.list.length,pct=n?Math.round(W.ok/n*100):0;
+  $('dPct').textContent=pct+' %';
+  $('dTxt').textContent=`${W.ok} von ${n} richtig`+(W.no?` · ${W.no} falsch – unten zum Nachlernen:`:' – perfekte Runde!');
+  $('dList').innerHTML='';
+  W.wrong.forEach(w=>{const v=ALL[w.id];const li=document.createElement('li');
+    const a=document.createElement('span'),b=document.createElement('span'),em=document.createElement('em');
+    a.textContent=w.forms?v.en:(S.w.dir==='en'?v.en:v.de);em.textContent='Deine Antwort: '+w.ans;a.appendChild(em);
+    b.textContent=w.forms?(strip(v.past)+' – '+strip(v.pp)):(S.w.dir==='en'?v.de:v.en);li.append(a,b);$('dList').appendChild(li)});
+  $('dRetry').hidden=!W.no;
+  $('lap').textContent=`${W.ok} / ${n} RICHTIG`;
+}
+$('wForm').onsubmit=e=>{e.preventDefault();if(!W.list.length)return;W.checked?wNext():wCheck()};
+$('wDir').onclick=()=>{S.w.dir=DIRS[(DIRS.indexOf(S.w.dir)+1)%DIRS.length];wStart()};
+$('wUnit').onclick=()=>{
+  const opts=S.w.dir==='forms'?['Alle','V']:UNITS;
+  S.w.unit=opts[(opts.indexOf(S.w.unit)+1)%opts.length];wStart()};
+$('wMix').onclick=()=>{S.w.mix=!S.w.mix;wStart()};
+$('wNew').onclick=()=>wStart();$('dNew').onclick=()=>wStart();
+$('dRetry').onclick=()=>wStart(W.wrong.map(w=>w.id));
+
+/* ---------- Tabs ---------- */
+function setTab(t){
+  S.tab=t;$('tabQ').setAttribute('aria-selected',t==='q');$('tabW').setAttribute('aria-selected',t==='w');
+  $('viewQ').hidden=t!=='q';$('viewW').hidden=t!=='w';
+  if(t==='q')renderQ();else{if(!W.list.length)wStart();else if(!$('wDone').hidden)wEnd();else wShow()}
+  save();
+}
+$('tabQ').onclick=()=>setTab('q');$('tabW').onclick=()=>setTab('w');
+mark();setTab(S.tab==='w'?'w':'q');
+}
+</script>
+</body>
+</html>
